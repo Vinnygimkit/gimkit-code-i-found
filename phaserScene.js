@@ -1,0 +1,68 @@
+const dt = 84;
+
+const data = {
+  _frozen: false,
+  constructor: function(s){v.call(this,s,s.sys.events),this.scene=s,this.systems=s.sys,s.sys.events.once(r.BOOT,this.boot,this),s.sys.events.on(r.START,this.start,this)},
+  boot: function(){this.events=this.systems.events,this.events.once(r.DESTROY,this.destroy,this)},
+  start: function(){this.events.once(r.SHUTDOWN,this.shutdown,this)},
+  shutdown: function(){this.systems.events.off(r.SHUTDOWN,this.shutdown,this)},
+  destroy: function(){v.prototype.destroy.call(this),this.events.off(r.START,this.start,this),this.scene=null,this.systems=null},
+  get: function(r){var i=this.list;if(Array.isArray(r)){for(var e=[],s=0;s<r.length;s++)e.push(i[r[s]]);return e}else return i[r]},
+  getAll: function(){var r={};for(var i in this.list)this.list.hasOwnProperty(i)&&(r[i]=this.list[i]);return r},
+  query: function(r){var i={};for(var e in this.list)this.list.hasOwnProperty(e)&&e.match(r)&&(i[e]=this.list[e]);return i},
+  set: function(r,i){if(this._frozen)return this;if(typeof r=="string")return this.setValue(r,i);for(var e in r)this.setValue(e,r[e]);return this},
+  inc: function(r,i){if(this._frozen)return this;i===void 0&&(i=1);var e=this.get(r);return e===void 0&&(e=0),this.set(r,e+i),this},
+  toggle: function(r){return this._frozen?this:(this.set(r,!this.get(r)),this)},
+  setValue: function(r,i){if(this._frozen)return this;if(this.has(r))this.values[r]=i;else{var e=this,s=this.list,h=this.events,n=this.parent;Object.defineProperty(this.values,r,{enumerable:!0,configurable:!0,get:function(){return s[r]},set:function(l){if(!e._frozen){var u=s[r];s[r]=l,h.emit(v.CHANGE_DATA,n,r,l,u),h.emit(v.CHANGE_DATA_KEY+r,n,l,u)}}}),s[r]=i,h.emit(v.SET_DATA,n,r,i)}return this},
+  each: function(r,i){for(var e=[this.parent,null,void 0],s=1;s<arguments.length;s++)e.push(arguments[s]);for(var h in this.list)e[1]=h,e[2]=this.list[h],r.apply(i,e);return this},
+  merge: function(r,i){i===void 0&&(i=!0);for(var e in r)r.hasOwnProperty(e)&&(i||!i&&!this.has(e))&&this.setValue(e,r[e]);return this},
+  remove: function(r){if(this._frozen)return this;if(Array.isArray(r))for(var i=0;i<r.length;i++)this.removeValue(r[i]);else return this.removeValue(r);return this},
+  removeValue: function(r){if(this.has(r)){var i=this.list[r];delete this.list[r],delete this.values[r],this.events.emit(v.REMOVE_DATA,this.parent,r,i)}return this},
+  pop: function(r){var i=void 0;return!this._frozen&&this.has(r)&&(i=this.list[r],delete this.list[r],delete this.values[r],this.events.emit(v.REMOVE_DATA,this.parent,r,i)),i},
+  has: function(r){return this.list.hasOwnProperty(r)},
+  setFreeze: function(r){return this._frozen=r,this},
+  reset: function(){for(var r in this.list)delete this.list[r],delete this.values[r];return this._frozen=!1,this},
+  freeze: false,
+  count: 0,
+};
+
+const spine = {
+  pluginKey: "spine",
+  isWebGL: true,
+  init: function(){},
+  start: function(){},
+  stop: function(){},
+};
+
+const cameraHelper = {
+  zoom: 0.79125,
+  update: ()=>{k5(),this.lookingAroundHelperDesktop()},
+  aimOffsetFactor: 0,
+  targetOffset: "normal",
+  lookingAroundHelperDesktop: ()=>{if(mi())return;if(ze()){this.targetOffset==="lookingAround"&&this.onChangeToNormalOffset();return}if(Qt()&&!k.gui.none.duringGameScreenVisible)return;sa()?this.targetOffset==="normal"&&this.onChangeToLookingAroundOffset():this.targetOffset==="lookingAround"&&this.onChangeToNormalOffset();let I=this.mainCamera.worldView.width/2,o=this.mainCamera.worldView.height/2,s=lo.margin.top,r=lo.margin.bottom,B=lo.margin.left,E=lo.margin.right,n=lo.offsetFactor*this.aimOffsetFactor;let Q=this.scene.inputManager.aimCursor.centerShiftX*n,l=this.scene.inputManager.aimCursor.centerShiftY*n;Q=Phaser.Math.Clamp(Q,-I+B,I-E),l=Phaser.Math.Clamp(l,-o+s,o-r),this.mainCamera.setFollowOffset(Q,l)},
+  onChangeToLookingAroundOffset: ()=>{this.targetOffset="lookingAround",this.normalOffsetTween&&!this.normalOffsetTween.hasStarted&&this.normalOffsetTween.stop(),this.aimOffsetTween&&this.aimOffsetTween.stop(),this.aimOffsetTween=this.scene.tweens.add({targets:this,aimOffsetFactor:1,duration:lo.switchToAimOffset.duration,ease:lo.switchToAimOffset.ease,onComplete:()=>{this.aimOffsetTween=void 0}})},
+  onChangeToNormalOffset: ()=>{this.targetOffset="normal",this.aimOffsetTween&&!this.aimOffsetTween.hasStarted&&this.aimOffsetTween.stop(),this.normalOffsetTween&&this.normalOffsetTween.stop(),this.normalOffsetTween=this.scene.tweens.add({targets:this,aimOffsetFactor:0,duration:lo.switchToNormalOffset.duration,ease:lo.switchToNormalOffset.ease,onComplete:()=>{this.normalOffsetTween=void 0}})},
+  onMapStyleSet: ()=>{this.setLerp(),this.setBounds(k.world.width,k.world.height),this.resetActiveCameraSizeDevice()},
+  startFollowingObject: I=>{let{object:o}=I;this.followedObject=o,this.mainCamera.startFollow(o,!1,0,0),this.setLerp(),II().markNeedsPriorityUpdate()},
+  stopFollow: ()=>{this.mainCamera.stopFollow(),this.followedObject=void 0},
+  setCameraPointDevice: (I,o,s)=>{let B=this.scene.worldManager.devices.allDevices.filter(E=>E.deviceOption.id===fA.cameraSize).find(E=>E.x-E.options.width/2<o&&E.x+E.options.width/2>o&&E.y-E.options.height/2<s&&E.y+E.options.height/2>s);B?this.setCameraSizeParams(B):this.setDefaultCameraParams(),this.activeCameraPoint={deviceId:I,x:o,y:s},this.mainCamera.stopFollow(),this.mainCamera.centerOn(o,s)},
+  resetCameraPointDevice: ()=>{this.activeCameraPoint=void 0,this.resetActiveCameraSizeDevice(),this.followedObject&&this.startFollowingObject({object:this.followedObject})},
+  goTo: I=>{this.followedObject=void 0,this.mainCamera.centerOn(I.x,I.y),II().markNeedsPriorityUpdate()},
+  setLerp: ()=>{let I=me()?.9:.73;this.mainCamera.setLerp(I,I)},
+  setBounds: (I,o)=>{this.mainCamera.removeBounds(),this.mainCamera.setBounds(0,0,I*re.width,o*re.height)},
+  setBoundsAroundXY: (I,o,s,r)=>{this.mainCamera.removeBounds(),this.mainCamera.setBounds(I-s/2,o-r/2,s,r)},
+  calculateCameraZoom: I=>{let o=this.scene.resizeManager.usedDpi,s=I.width/o,r=I.height/o,B=s/this.width,E=r/this.height;this.scene.cameras.main.zoom=o;let n=Math.max(B,E);n>1&&(this.scene.cameras.main.zoom=n*o);let Q=ey(),l=s/Q.minWidth,c=r/Q.minHeight,h=Math.min(l,c);h<1&&(this.scene.cameras.main.zoom=Math.max(n,h)*o),Bi()&&ft()&&(this.scene.cameras.main.zoom*=k.me.editing.preferences.cameraZoom),this.zoom=this.scene.cameras.main.zoom;let d=this.activeCameraPoint??this.followedObject;d&&this.scene.cameras.main.centerOn(d.x,d.y)},
+  forceRefresh: ()=>{this.lastSize&&this.resize(this.lastSize)},
+  setDefaultCamera: ()=>{this.activeCamDevice=void 0,!this.activeCameraPoint&&this.setDefaultCameraParams()},
+  setDefaultCameraParams: ()=>{this.setBounds(k.world.width,k.world.height),this.followedObject&&this.scene.cameras.main.centerOn(this.followedObject.x,this.followedObject.y);let I=ey();this.width=I.width,this.height=I.height,this.forceRefresh(),this.recalculateCameraWorldView()},
+  setActiveCameraSizeDevice: I=>{this.activeCamDevice=I,!this.activeCameraPoint&&this.setCameraSizeParams(I)},
+  setCameraSizeParams: I=>{this.scene.cameraHelper.setBoundsAroundXY(I.x,I.y,I.options.width,I.options.height),this.followedObject&&this.scene.cameras.main.centerOn(this.followedObject.x,this.followedObject.y);let o=ey();this.width=Math.min(o.width,I.options.width),this.height=Math.min(o.height,I.options.height),this.forceRefresh(),this.recalculateCameraWorldView()},
+  resetActiveCameraSizeDevice: ()=>{this.activeCamDevice?this.setActiveCameraSizeDevice(this.activeCamDevice):this.setDefaultCamera()},
+  recalculateCameraWorldView: ()=>{let I=this.mainCamera.scrollX,o=this.mainCamera.scrollY,s=this.mainCamera.width,r=this.mainCamera.height,B=s*.5,E=r*.5,n=this.mainCamera.zoom,Q=I+B,l=o+E,c=s/n,h=r/n,d=Q-c/2,f=l-h/2;this.mainCamera.worldView.setTo(d,f,c,h)},
+  activeCamDevice: undefined,
+  width: 2067,
+  height: 1525,
+  resize: I=>{this.lastSize=I,this.calculateCameraZoom(I),this.scene.worldManager.devices.allDevices.filter(o=>o.deviceOption.id===fA.textBillboard).forEach(o=>{o.updateScale()}),this.scene.worldManager.devices.allDevices.filter(o=>o.deviceOption.id===fA.vendingMachine).forEach(o=>{o.updateFontSize()})},
+};
+window.stores.phaser window.unsafeWindow?.stores || window.stores;
+
